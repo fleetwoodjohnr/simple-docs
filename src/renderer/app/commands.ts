@@ -278,6 +278,21 @@ export function zoomTo(z: number) {
 def({ id: 'file.new', label: 'New document', shortcut: 'Mod-n', global: true, needsEditor: false, run: () => docs.newDocument() })
 def({ id: 'file.open', label: 'Open…', shortcut: 'Mod-o', global: true, needsEditor: false, run: () => docs.openDialog() })
 def({ id: 'file.save', label: 'Save', shortcut: 'Mod-s', global: true, needsEditor: false, run: () => docs.save() })
+def({
+  id: 'file.vault',
+  label: 'Save a copy to Simple Vault',
+  global: true,
+  needsEditor: false,
+  run: async () => {
+    // What is sent is the file on disk, so save first (which asks where, for a new document).
+    if (!(await docs.save())) return
+    const path = activeTab()?.path
+    if (!path) return
+    const sent = await window.simpleDocs.sendToVault(path)
+    if (sent.ok) toast('Sent to Simple Vault', 'success')
+    else toast(sent.error, 'error')
+  }
+})
 def({ id: 'file.saveAs', label: 'Save as…', shortcut: 'Mod-Shift-s', global: true, needsEditor: false, run: () => docs.save(undefined, { as: true }) })
 def({ id: 'file.exportPdf', label: 'Export as PDF…', shortcut: 'Mod-Shift-e', global: true, needsEditor: false, run: () => docs.exportPdf() })
 def({ id: 'file.print', label: 'Print…', shortcut: 'Mod-p', global: true, needsEditor: false, run: () => docs.print() })

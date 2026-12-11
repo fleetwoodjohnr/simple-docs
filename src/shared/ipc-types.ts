@@ -90,6 +90,8 @@ export interface SimpleDocsApi {
   /** Native open dialog; `filter` replaces the default document filter (single selection). */
   openDialog(filter?: { name: string; extensions: string[] }): Promise<OpenedFile[]>
   readFile(path: string): Promise<OpenedFile>
+  /** Hands a file this window opened or saved to Simple Vault, if it is installed. */
+  sendToVault(path: string): Promise<{ ok: true } | { ok: false; error: string }>
   saveDialog(defaultName: string, extensions: string[]): Promise<string | null>
   writeFile(path: string, data: Uint8Array): Promise<{ mtime: number }>
   /** Resolve a dropped File to its path and grant access to it. */

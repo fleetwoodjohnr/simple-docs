@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — 2026-12-11
+
+### Added
+- File → Save a Copy to Simple Vault: saves the document, then hands it to Simple Vault, which adds it to a vault (unlocking it first if it is locked). The file on disk stays where it is.
+
 ## 0.2.1 — 2026-11-06
 
 ### Fixed

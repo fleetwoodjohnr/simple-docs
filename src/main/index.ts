@@ -8,6 +8,7 @@ import * as lo from './libreoffice'
 import { recognize, stopOcr } from './ocr'
 import { aiStatus, cancelAi, runAi, setApiKey } from './ai'
 import { checkForUpdates, installIfRequested, scheduleUpdateCheck } from './updater'
+import { sendToVault } from './vault'
 
 const isMac = process.platform === 'darwin'
 const DOC_EXTENSIONS = ['docx', 'odt', 'md', 'markdown', 'html', 'htm', 'txt', 'rtf', 'doc', 'pdf']
@@ -149,6 +150,7 @@ function buildMenu() {
         { type: 'separator' },
         { label: 'Save', click: send('file.save') },
         { label: 'Save As…', click: send('file.saveAs') },
+        { label: 'Save a Copy to Simple Vault', click: send('file.vault') },
         { label: 'Export PDF…', click: send('file.exportPdf') },
         { type: 'separator' },
         { label: 'Print…', click: send('file.print') },
@@ -226,6 +228,9 @@ function registerIpc() {
     await store.atomicWrite(target, data)
     return { mtime: (await fs.stat(target)).mtimeMs }
   })
+
+  // Only a file this window has opened or saved.
+  handle('vault:send', (_e, p: unknown) => sendToVault(assertGranted(p)))
 
   handle('files:grant-dropped', (_e, p: unknown) => {
     if (!isAbs(p) || !DOC_EXTENSIONS.includes(extOf(p))) return false

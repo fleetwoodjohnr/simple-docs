@@ -13,6 +13,7 @@ const api: SimpleDocsApi = {
   platform: process.platform,
   openDialog: (filter) => ipcRenderer.invoke('files:open-dialog', filter),
   readFile: (p) => ipcRenderer.invoke('files:read', p),
+  sendToVault: (p) => ipcRenderer.invoke('vault:send', p),
   saveDialog: (name, exts) => ipcRenderer.invoke('files:save-dialog', name, exts),
   writeFile: (p, data) => ipcRenderer.invoke('files:write', p, data),
   grantDroppedFile: (file) => {

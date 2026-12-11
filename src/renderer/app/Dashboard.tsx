@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { History, ArrowLeft, Clock, FileDown, FilePlus2, FileText, FolderOpen, LifeBuoy, MoreHorizontal, Pin, PinOff, Printer, Save, SaveAll, Search, Star, Trash2, X, Info } from 'lucide-react'
+import { History, ArrowLeft, Clock, FileDown, FilePlus2, FileText, FolderOpen, LifeBuoy, MoreHorizontal, Pin, PinOff, Printer, Save, SaveAll, Search, Star, Trash2, Vault, X, Info } from 'lucide-react'
 import { useApp, set, activeTab, editors } from '../state/store'
 import * as docs from '../state/documents'
 import { TEMPLATES } from '@/editor/templates'
@@ -233,6 +233,7 @@ export function Backstage() {
         <div className="my-2 h-px bg-border" />
         {item(<Save />, 'Save', () => runCommand('file.save'), 'file.save')}
         {item(<SaveAll />, 'Save as…', () => runCommand('file.saveAs'), 'file.saveAs')}
+        {item(<Vault />, 'Save a copy to Simple Vault', () => runCommand('file.vault'), 'file.vault')}
         {item(<FileDown />, 'Export as PDF…', () => runCommand('file.exportPdf'), 'file.exportPdf')}
         {item(<Printer />, 'Print…', () => runCommand('file.print'), 'file.print')}
         <div className="my-2 h-px bg-border" />
