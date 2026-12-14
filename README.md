@@ -95,6 +95,7 @@ Your settings and recovery data stay in your user profile's app-data folder. Del
 - **Save** with <kbd>Ctrl</kbd>+<kbd>S</kbd>. A document saves in the format it was opened in. New documents save as DOCX, unless you choose another format with **Save as** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) or in **Settings → New documents**.
 - **AutoSave.** Once a document has been saved, it is saved again automatically 30 seconds after your last edit. You can change or turn this off in **Settings → Saving & recovery**.
 - **Crash recovery.** Unsaved work is kept every few seconds. If the app or your computer crashes, Simple Docs offers your work back the next time it starts.
+- **Simple Vault.** **File → Save a Copy to Simple Vault** saves the document, then hands a copy to [Simple Vault](https://github.com/fleetwoodjohnr/simple-vault) if it is installed. The file on disk stays where it is.
 - **Version history.** Saved versions are kept on this computer, up to 100 per file. Restore, open or compare one from **File → Version history**.
 - **PDF and printing.** Export a PDF with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>, or print with <kbd>Ctrl</kbd>+<kbd>P</kbd>. Pages come out exactly as you see them on screen.
 

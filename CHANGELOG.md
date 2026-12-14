@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — 2026-12-13
+
+### Changed
+- The README documents Save a Copy to Simple Vault. The app itself is unchanged.
+
 ## 0.3.0 — 2026-12-11
 
 ### Added
