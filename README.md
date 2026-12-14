@@ -151,6 +151,12 @@ No account and no telemetry. Simple Docs only uses the network for:
 
 Links you click open in your web browser.
 
+### Where your data is
+
+Documents stay wherever you save them. Settings, the recent-files list, version history and crash-recovery
+copies are in `~/.config/Simple Docs` (Linux), `%APPDATA%\Simple Docs` (Windows) or
+`~/Library/Application Support/Simple Docs` (macOS).
+
 ## Help and feedback
 
 Found a bug or missing a feature? [Open an issue](https://github.com/fleetwoodjohnr/simple-docs/issues). Please attach a sample file if you can.
