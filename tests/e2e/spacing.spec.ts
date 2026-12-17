@@ -144,15 +144,20 @@ test('Exactly and At least set measurable line spacing in the editor and PDF', a
     await page.getByRole('menuitem', { name: 'Line Spacing Options…' }).click()
     const mode = page.getByLabel('Line spacing mode', { exact: true })
     const amount = page.getByLabel('Line spacing value', { exact: true })
-    for (const [i, rule] of ['exact', 'atLeast', 'atLeast'].entries()) {
-      await body.locator('p').nth(i).click()
+    const cases = [['FixedUpper', 'exact'], ['MinimumUpper', 'atLeast'], ['OversizeUpper', 'atLeast']]
+    for (const [i, [firstLine, rule]] of cases.entries()) {
+      const paragraph = body.locator('p').nth(i)
+      // Click inside the first line, away from the ambiguous whitespace between lines.
+      await paragraph.click({ position: { x: 8, y: 8 } })
+      await expect.poll(() => withEditor<string>(page, '(e) => e.state.selection.$from.parent.textContent')).toContain(firstLine)
       await mode.selectOption(rule)
+      await expect(paragraph).toHaveAttribute('data-line-height-rule', rule)
       await expect(amount).toHaveValue('12')
       await amount.fill('18')
       await amount.press('Enter')
       await expect(body).toBeFocused()
-      await expect(body.locator('p').nth(i)).toHaveAttribute('data-line-height-rule', rule)
-      await expect(body.locator('p').nth(i)).toHaveAttribute('data-line-height', '18')
+      await expect(paragraph).toHaveAttribute('data-line-height-rule', rule)
+      await expect(paragraph).toHaveAttribute('data-line-height', '18')
     }
 
     await page.evaluate(() => document.fonts.ready)
