@@ -85,9 +85,13 @@ export interface RunProps {
   letterSpacing?: number
 }
 
+export type LineHeightRule = 'exact' | 'atLeast'
+
 export interface ParaProps {
   align?: Align
+  /** A multiplier by default, or a point value when a rule is set. */
   lineHeight?: number
+  lineHeightRule?: LineHeightRule
   spaceBefore?: number
   spaceAfter?: number
   indentLeft?: number
@@ -96,6 +100,13 @@ export interface ParaProps {
   keepNext?: boolean
   keepLines?: boolean
   pageBreakBefore?: boolean
+}
+
+/** A new line height replaces both parts of the inherited spacing. */
+export function mergeParaProps<T extends ParaProps>(base: T, override?: Partial<T>): T {
+  const merged = { ...base, ...override }
+  if (override?.lineHeight != null && !override.lineHeightRule) delete merged.lineHeightRule
+  return merged
 }
 
 export interface StyleDef {
@@ -171,10 +182,10 @@ export function resolveStyle(styles: StyleMap, id: string): { run: RunProps; par
   }
   if (id !== 'Normal' && !seen.has('Normal') && styles.Normal && chain[0]?.type !== 'character') chain.unshift(styles.Normal)
   const run: RunProps = {}
-  const para: ParaProps = {}
+  let para: ParaProps = {}
   for (const s of chain) {
     Object.assign(run, s.run)
-    Object.assign(para, s.para)
+    para = mergeParaProps(para, s.para)
   }
   return { run, para }
 }

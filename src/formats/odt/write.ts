@@ -55,7 +55,11 @@ function runProps(r: RunProps & { highlight?: string; vert?: string; dstrike?: b
 function paraProps(a: ParaProps & { shading?: string | null; dir?: string | null; breakBefore?: boolean }, tabs = ''): string {
   const p: string[] = []
   if (a.align) p.push(`fo:text-align="${a.align === 'left' ? 'start' : a.align === 'right' ? 'end' : a.align}"`)
-  if (a.lineHeight) p.push(`fo:line-height="${Math.round(a.lineHeight * 100)}%"`)
+  if (a.lineHeight != null) {
+    if (a.lineHeightRule === 'atLeast') p.push(`style:line-height-at-least="${pt(a.lineHeight)}"`)
+    else if (a.lineHeightRule === 'exact') p.push(`fo:line-height="${pt(a.lineHeight)}"`)
+    else p.push(`fo:line-height="${Number((a.lineHeight * 100).toFixed(4))}%"`)
+  }
   if (a.spaceBefore != null) p.push(`fo:margin-top="${pt(a.spaceBefore)}"`)
   if (a.spaceAfter != null) p.push(`fo:margin-bottom="${pt(a.spaceAfter)}"`)
   if (a.indentLeft != null) p.push(`fo:margin-left="${pt(a.indentLeft)}"`)
@@ -457,7 +461,7 @@ class OdtWriter {
 function namedStylesXml(styles: StyleMap, tocLevels: Set<number>, contentWidth: number): string {
   let out = ''
   const normal = resolveStyle(styles, 'Normal')
-  out += `<style:default-style style:family="paragraph">${paraProps({ lineHeight: normal.para.lineHeight ?? 1.15, spaceAfter: normal.para.spaceAfter ?? 8 })}${runProps({ fontFamily: normal.run.fontFamily ?? 'Calibri', fontSize: normal.run.fontSize ?? 11 })}</style:default-style>`
+  out += `<style:default-style style:family="paragraph">${paraProps({ lineHeight: normal.para.lineHeight ?? 1.15, lineHeightRule: normal.para.lineHeightRule, spaceAfter: normal.para.spaceAfter ?? 8 })}${runProps({ fontFamily: normal.run.fontFamily ?? 'Calibri', fontSize: normal.run.fontSize ?? 11 })}</style:default-style>`
   for (const s of Object.values(styles)) {
     if (s.type !== 'paragraph') continue
     const name = styleName(s.id)

@@ -3,9 +3,10 @@ import { AlertTriangle, Info, Monitor, Moon, Sun } from 'lucide-react'
 import { useApp, set, get, editors, updateSettings, type Dialog } from '../state/store'
 import * as docs from '../state/documents'
 import { allCommands, applyStyle, eventToShortcut, formatShortcut, shortcutFor } from './commands'
-import { resolveStyle, type ParaProps, type RunProps, type StyleDef, type StyleMap } from '@/editor/model'
+import { mergeParaProps, resolveStyle, type ParaProps, type RunProps, type StyleDef, type StyleMap } from '@/editor/model'
 import { saveStyle, uniqueStyleId } from '@/editor/style-ops'
-import { fontStack } from '@/editor/styles-css'
+import { fontStack, lineFactor, lineHeightCss } from '@/editor/styles-css'
+import { LineSpacingModeSelect, lineSpacingForMode, lineSpacingMode } from './ParagraphSpacing'
 import { StatsView } from './Panels'
 import { Btn, Field, Kbd, Modal, Segmented, Switch, cx, inputCls } from '../ui'
 import { FORMAT_LABELS } from '@/formats/types'
@@ -298,7 +299,10 @@ function StyleDialog({ styleId }: { styleId: string | null }) {
   const [run, setRun] = useState<RunProps>({ ...(existing ? existing.run : {}) })
   const [para, setPara] = useState<ParaProps>({ ...(existing ? existing.para : {}) })
   if (!editor) return null
-  const eff = { run: { ...resolved.run, ...run }, para: { ...resolved.para, ...para } }
+  const eff = { run: { ...resolved.run, ...run }, para: mergeParaProps(resolved.para, para) }
+  const height = eff.para.lineHeight ?? 1.15
+  const rule = eff.para.lineHeightRule ?? null
+  const spacingMode = lineSpacingMode(height, rule)
   const paraStyles = Object.values(styles).filter((s) => s.type === 'paragraph' && s.id !== existing?.id)
   const save = () => {
     const id = existing?.id ?? uniqueStyleId(styles, name)
@@ -380,9 +384,22 @@ function StyleDialog({ styleId }: { styleId: string | null }) {
             { value: 'justify', label: 'Justify' }
           ]}
         />
+        <LineSpacingModeSelect height={height} rule={rule} onChange={(mode) => {
+          const spacing = lineSpacingForMode(mode, height, rule)
+          setPara(mergeParaProps(para, { lineHeight: spacing.lineHeight, lineHeightRule: spacing.lineHeightRule ?? undefined }))
+        }} />
+        {(spacingMode === 'multiple' || rule) && (
+          <label className="flex items-center gap-1.5 text-[12px] text-text-2">
+            At
+            <input className={cx(field, 'w-16')} aria-label="Line spacing value" type="number" step="any" min={0.01} value={height} onChange={(e) => {
+              const value = e.target.valueAsNumber
+              if (Number.isFinite(value) && value > 0) setPara(mergeParaProps(para, { lineHeight: value, lineHeightRule: rule ?? undefined }))
+            }} />
+            <span className="text-text-3">{rule ? 'pt' : '×'}</span>
+          </label>
+        )}
         {(
           [
-            ['lineHeight', 'Line spacing', '×', 0.05],
             ['spaceBefore', 'Before', 'pt', 1],
             ['spaceAfter', 'After', 'pt', 1],
             ['indentLeft', 'Indent', 'pt', 6],
@@ -417,7 +434,8 @@ function StyleDialog({ styleId }: { styleId: string | null }) {
             fontStyle: eff.run.italic ? 'italic' : 'normal',
             textDecoration: eff.run.underline ? 'underline' : 'none',
             color: eff.run.color,
-            lineHeight: (eff.para.lineHeight ?? 1.15) * 1.2,
+            ...{ '--lhf': lineFactor(eff.run.fontFamily) },
+            lineHeight: lineHeightCss(height, rule ?? undefined),
             marginLeft: `${eff.para.indentLeft ?? 0}pt`,
             textIndent: `${eff.para.indentFirst ?? 0}pt`
           }}

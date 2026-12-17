@@ -191,8 +191,12 @@ body {
   margin-bottom: 0;
   font-size: inherit;
   font-weight: inherit;
-  line-height: calc(var(--lhf, 1.2) * var(--lh, 1.15));
+  line-height: var(--sd-line-height, calc(var(--lhf, 1.2) * var(--lh, 1.15)));
   min-height: 1lh;
+}
+
+.sd-doc :is(p, h1, h2, h3, h4, h5, h6) span[style*='font-size'] {
+  line-height: var(--sd-run-line-height, inherit);
 }
 
 .sd-doc a {

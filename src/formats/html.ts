@@ -54,7 +54,8 @@ export function exportHtml(doc: JSONContent): ExportResult {
   const css = `
 body{margin:0;background:#f4f4f6}
 .sd-doc{box-sizing:content-box;max-width:${width}pt;margin:40px auto;padding:48px 56px;background:#fff;white-space:pre-wrap;line-height:1.15}
-.sd-doc :is(p,h1,h2,h3,h4,h5,h6){margin-top:0;font-size:inherit;font-weight:inherit;line-height:calc(var(--lhf,1.2)*var(--lh,1.15))}
+.sd-doc :is(p,h1,h2,h3,h4,h5,h6){margin-top:0;font-size:inherit;font-weight:inherit;line-height:var(--sd-line-height,calc(var(--lhf,1.2)*var(--lh,1.15)))}
+.sd-doc :is(p,h1,h2,h3,h4,h5,h6) span[style*='font-size']{line-height:var(--sd-run-line-height,inherit)}
 .sd-doc table{border-collapse:collapse;width:100%}.sd-doc td,.sd-doc th{border:1px solid #bbb;padding:3pt 6pt;vertical-align:top}
 .sd-doc img{max-width:100%;height:auto}.sd-doc blockquote{margin:0 0 8pt;padding-left:14pt;border-left:3px solid #ccc}
 .sd-doc ul[data-type=taskList]{list-style:none;padding-left:4pt}.sd-doc ul[data-type=taskList] li{display:flex;gap:8px}

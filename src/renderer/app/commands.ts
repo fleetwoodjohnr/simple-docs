@@ -1,5 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import { TextSelection } from '@tiptap/pm/state'
+import { closeHistory } from '@tiptap/pm/history'
+import type { Node as PMNode } from '@tiptap/pm/model'
 import { activeEditor, activeTab, get, set, toast, updateSettings, HOME } from '../state/store'
 import * as docs from '../state/documents'
 import { readAsDataUrl } from '@/editor/create'
@@ -8,7 +10,7 @@ import { addComment, commentUiKey, focusComment, orderedCommentIds } from '@/edi
 import { changesAtSelection, gotoChange, resolveChanges, setTracking } from '@/editor/track'
 import { distributeColumns, setCellAlign, sortTable, tableToText, textToTable } from '@/editor/tables'
 import { updateStyleFromSelection } from '@/editor/style-ops'
-import { emptyHF, resolveStyle, type HeadersFooters, type HFKind, type StyleMap } from '@/editor/model'
+import { emptyHF, resolveStyle, type HeadersFooters, type HFKind, type LineHeightRule, type StyleMap } from '@/editor/model'
 import { COVER_PAGES } from '@/editor/templates'
 import { refreshCitations } from '@/editor/citations'
 import { bodyEditor } from '../state/store'
@@ -97,6 +99,69 @@ export function updateBlocks(e: Editor, attrs: Record<string, unknown>) {
   return chain(e).updateAttributes('paragraph', attrs).updateAttributes('heading', attrs).run()
 }
 
+function selectedParagraphs(e: Editor, visit: (node: PMNode, pos: number) => void) {
+  const { doc, selection } = e.state
+  if (selection.empty) {
+    if (blockTypes.includes(selection.$from.parent.type.name)) visit(selection.$from.parent, selection.$from.before())
+    return
+  }
+  const seen = new Set<number>()
+  for (const { $from, $to } of selection.ranges) {
+    const end = selection instanceof TextSelection && $to.parent.isTextblock && !$to.parentOffset ? $to.before() : $to.pos
+    if (end <= $from.pos) continue
+    doc.nodesBetween($from.pos, end, (node, pos) => {
+      if (!blockTypes.includes(node.type.name)) return !node.isTextblock
+      if (!seen.has(pos)) visit(node, pos)
+      seen.add(pos)
+      return false
+    })
+  }
+}
+
+interface ParagraphSpacing {
+  lineHeight: number | null
+  lineHeightRule: LineHeightRule | null
+  spaceBefore: number | null
+  spaceAfter: number | null
+}
+
+export function paragraphSpacing(e: Editor): ParagraphSpacing {
+  const styles = (e.state.doc.attrs.styles ?? {}) as StyleMap
+  const styleCache = new Map<string, ReturnType<typeof resolveStyle>['para']>()
+  let common: ParagraphSpacing | undefined
+  selectedParagraphs(e, (node) => {
+    const id = paragraphStyleId(node)
+    let style = styleCache.get(id)
+    if (!style) styleCache.set(id, (style = resolveStyle(styles, id).para))
+    const current: ParagraphSpacing = {
+      lineHeight: node.attrs.lineHeight ?? style.lineHeight ?? 1.15,
+      lineHeightRule: (node.attrs.lineHeight == null ? style.lineHeightRule : node.attrs.lineHeightRule) ?? null,
+      spaceBefore: node.attrs.spaceBefore ?? style.spaceBefore ?? 0,
+      spaceAfter: node.attrs.spaceAfter ?? style.spaceAfter ?? 0
+    }
+    if (!common) common = current
+    else {
+      if (common.lineHeight !== current.lineHeight || common.lineHeightRule !== current.lineHeightRule) common.lineHeight = null
+      if (common.lineHeightRule !== current.lineHeightRule) common.lineHeightRule = null
+      if (common.spaceBefore !== current.spaceBefore) common.spaceBefore = null
+      if (common.spaceAfter !== current.spaceAfter) common.spaceAfter = null
+    }
+  })
+  return common ?? { lineHeight: null, lineHeightRule: null, spaceBefore: null, spaceAfter: null }
+}
+
+export function updateParagraphSpacing(e: Editor, attrs: Partial<ParagraphSpacing>, focus = true) {
+  const patch: Partial<ParagraphSpacing> = 'lineHeight' in attrs ? { lineHeightRule: null, ...attrs } : attrs
+  const tr = e.state.tr
+  selectedParagraphs(e, (node, pos) => {
+    for (const [key, value] of Object.entries(patch)) {
+      if (node.attrs[key] !== value) tr.setNodeAttribute(pos, key, value)
+    }
+  })
+  if (tr.docChanged) e.view.dispatch(closeHistory(tr.setStoredMarks(e.state.storedMarks)))
+  if (focus) e.view.focus()
+}
+
 /** Current paragraph attribute (from the first selected textblock). */
 export function blockAttr<T = unknown>(e: Editor, key: string): T | null {
   const node = e.state.selection.$from.parent
@@ -104,7 +169,10 @@ export function blockAttr<T = unknown>(e: Editor, key: string): T | null {
 }
 
 export function currentStyleId(e: Editor): string {
-  const n = e.state.selection.$from.parent
+  return paragraphStyleId(e.state.selection.$from.parent)
+}
+
+function paragraphStyleId(n: PMNode): string {
   if (n.type.name === 'heading') return (n.attrs.styleId as string) ?? `Heading${n.attrs.level}`
   if (n.type.name === 'paragraph') return (n.attrs.styleId as string) ?? 'Normal'
   return 'Normal'
@@ -345,7 +413,7 @@ def({ id: 'fmt.doubleStrike', label: 'Double strikethrough', run: (e) => chain(e
 def({ id: 'fmt.subscript', label: 'Subscript', shortcut: 'Mod-,', run: (e) => chain(e!).unsetSuperscript().toggleSubscript().run(), isActive: (e) => e.isActive('subscript') })
 def({ id: 'fmt.superscript', label: 'Superscript', shortcut: 'Mod-.', run: (e) => chain(e!).unsetSubscript().toggleSuperscript().run(), isActive: (e) => e.isActive('superscript') })
 def({ id: 'fmt.code', label: 'Inline code', run: (e) => chain(e!).toggleCode().run(), isActive: (e) => e.isActive('code') })
-def({ id: 'fmt.clear', label: 'Clear formatting', shortcut: 'Mod-Space', run: (e) => chain(e!).unsetAllMarks().run() && updateBlocks(e!, { align: null, lineHeight: null, spaceBefore: null, spaceAfter: null, indentLeft: null, indentRight: null, indentFirst: null, shading: null }) })
+def({ id: 'fmt.clear', label: 'Clear formatting', shortcut: 'Mod-Space', run: (e) => chain(e!).unsetAllMarks().run() && updateBlocks(e!, { align: null, lineHeight: null, lineHeightRule: null, spaceBefore: null, spaceAfter: null, indentLeft: null, indentRight: null, indentFirst: null, shading: null }) })
 def({ id: 'fmt.grow', label: 'Increase font size', shortcut: 'Mod-]', run: (e) => stepFont(e!, 1) })
 def({ id: 'fmt.shrink', label: 'Decrease font size', shortcut: 'Mod-[', run: (e) => stepFont(e!, -1) })
 def({ id: 'fmt.caps', label: 'All caps', run: (e) => chain(e!).setMark('textStyle', { caps: !e!.getAttributes('textStyle').caps || null }).run(), isActive: (e) => !!e.getAttributes('textStyle').caps })

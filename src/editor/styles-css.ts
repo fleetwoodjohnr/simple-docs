@@ -1,4 +1,4 @@
-import { resolveStyle, type ParaProps, type RunProps, type StyleMap } from './model'
+import { resolveStyle, type LineHeightRule, type ParaProps, type RunProps, type StyleMap } from './model'
 
 // Generates the stylesheet for a document's named styles. Paragraphs carry
 // `data-style`; editing a style regenerates this CSS so every paragraph using it updates.
@@ -18,6 +18,19 @@ const q = (s: string) => `"${s.replace(/["\\]/g, '\\$&')}"`
 
 export const fontStack = (family: string) => `${q(family)}, var(--doc-fallback-font)`
 
+export function lineHeightCss(height: number, rule?: LineHeightRule): string {
+  if (rule === 'exact') return `${height}pt`
+  if (rule === 'atLeast') return `max(${height}pt, calc(var(--lhf, 1.2) * 1em))`
+  return `calc(var(--lhf, 1.2) * ${height})`
+}
+
+export function lineHeightDeclarations(height: number, rule?: LineHeightRule): string[] {
+  if (!Number.isFinite(height) || height <= 0) return []
+  const lineHeight = lineHeightCss(height, rule)
+  const runHeight = rule === 'exact' ? '0' : rule === 'atLeast' ? lineHeight : 'inherit'
+  return [`--sd-line-height:${lineHeight}`, `--sd-run-line-height:${runHeight}`]
+}
+
 export function runCss(r: RunProps): string[] {
   const out: string[] = []
   if (r.fontFamily) out.push(`font-family:${fontStack(r.fontFamily)}`, `--lhf:${lineFactor(r.fontFamily)}`)
@@ -36,7 +49,7 @@ export function runCss(r: RunProps): string[] {
 export function paraCss(p: ParaProps): string[] {
   const out: string[] = []
   if (p.align) out.push(`text-align:${p.align}`)
-  if (p.lineHeight) out.push(`--lh:${p.lineHeight}`)
+  if (p.lineHeight != null) out.push(...lineHeightDeclarations(p.lineHeight, p.lineHeightRule))
   if (p.spaceBefore != null) out.push(`padding-top:${p.spaceBefore}pt`)
   if (p.spaceAfter != null) out.push(`margin-bottom:${p.spaceAfter}pt`)
   if (p.indentLeft != null) out.push(`margin-left:${p.indentLeft}pt`)

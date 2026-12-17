@@ -1,6 +1,6 @@
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state'
-import { DocAttrStep } from '@tiptap/pm/transform'
+import { AttrStep, DocAttrStep } from '@tiptap/pm/transform'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { TableMap } from '@tiptap/pm/tables'
 import { Extension } from '@tiptap/core'
@@ -145,6 +145,12 @@ function measureLines(view: EditorView, dom: HTMLElement, m: Measurer): Line[] {
   const rects = Array.from(range.getClientRects()).filter(
     (r) => r.height > 0 && r.width > 0 && !spacerRects.some((sr) => Math.abs(sr.top - r.top) < 0.5 && Math.abs(sr.height - r.height) < 0.5)
   )
+  const css = getComputedStyle(dom)
+  // Tight fixed spacing can make adjacent glyph rectangles overlap. With uniform
+  // text metrics, count distinct line tops and paginate using the line boxes.
+  const fixedHeight = css.getPropertyValue('--sd-run-line-height').trim() === '0' &&
+    rects.every((r) => Math.abs(r.height - rects[0].height) < 0.5) &&
+    !dom.querySelector('sub, sup, img, [style*="font-size"]') ? parseFloat(css.lineHeight) : 0
   let items: (Text | Element)[] | null = null
   const collectItems = () => {
     const out: (Text | Element)[] = []
@@ -160,7 +166,7 @@ function measureLines(view: EditorView, dom: HTMLElement, m: Measurer): Line[] {
   const boxes: { top: number; bottom: number }[] = []
   for (const r of rects) {
     const cur = boxes[boxes.length - 1]
-    if (cur && (r.top + r.bottom) / 2 < cur.bottom) {
+    if (cur && (fixedHeight ? Math.abs(cur.top - r.top) < 0.5 : (r.top + r.bottom) / 2 < cur.bottom)) {
       cur.top = Math.min(cur.top, r.top)
       cur.bottom = Math.max(cur.bottom, r.bottom)
     } else boxes.push({ top: r.top, bottom: r.bottom })
@@ -190,11 +196,15 @@ function measureLines(view: EditorView, dom: HTMLElement, m: Measurer): Line[] {
     return null
   }
 
+  const fixedOffset = fixedHeight && boxes.length
+    ? m.natural(dom.getBoundingClientRect().top) + parseFloat(css.paddingTop) - m.natural(boxes[0].top)
+    : 0
   return boxes.map((b, i) => {
     let pos: number | undefined
+    const top = m.natural(b.top) + fixedOffset
     return {
-      top: m.natural(b.top),
-      bottom: m.natural(b.bottom),
+      top,
+      bottom: fixedHeight ? top + fixedHeight : m.natural(b.bottom),
       get pos() {
         if (pos === undefined) pos = (i === 0 ? null : posAtLineTop(b.top)) ?? -1
         return pos
@@ -373,6 +383,13 @@ function mergeDirty(prev: PaginationState['dirty'], tr: Transaction): Pagination
   let to = prev ? tr.mapping.map(prev.to, 1) : -Infinity
   tr.mapping.maps.forEach((map, i) => {
     const rest = tr.mapping.slice(i + 1)
+    const step = tr.steps[i]
+    // Attribute-only steps keep positions stable, but may change paragraph geometry.
+    if (step instanceof AttrStep) {
+      const size = tr.docs[i].nodeAt(step.pos)?.nodeSize ?? 0
+      from = Math.min(from, rest.map(step.pos, -1))
+      to = Math.max(to, rest.map(step.pos + size, 1))
+    }
     map.forEach((_os, _oe, ns, ne) => {
       from = Math.min(from, rest.map(ns, -1))
       to = Math.max(to, rest.map(ne, 1))

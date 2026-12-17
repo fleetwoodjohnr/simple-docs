@@ -1,6 +1,6 @@
 # Implementation status
 
-_Last updated: 2026-12-11 · Milestones 1–5 complete, plus the follow-up work in [After 0.1.0](#after-010-released-as-020) · Windows/macOS: built and tested in CI · version 0.3.0._
+_Last updated: 2026-12-16 · Milestones 1–5 complete, plus the follow-up work in [After 0.1.0](#after-010-released-as-020) · Windows/macOS: built and tested in CI · version 0.4.0._
 
 "Done" means implemented **and** covered by a passing automated test or a manual check recorded below. A button existing in the UI does not count.
 
@@ -68,7 +68,7 @@ Two optimizations got there. ProseMirror `posAtCoords` (O(characters)) was repla
 - **Dashboard.** Templates (Blank, Report, Letter, Meeting notes, Résumé, Essay), recent files with page thumbnails, pin and favorite, search and filters, recovered documents, and drag-and-drop to open.
 - **Editor.**
   - Character formatting: bold, italic, underline, strike, double strike, sub/superscript, font family (system fonts through Local Font Access), size, grow/shrink, color, highlight, all caps, small caps, character spacing, inline code, clear formatting, format painter and change case (5 modes).
-  - Paragraph formatting: alignment, line spacing, space before/after, left/right/first-line/hanging indents, shading, keep with next, keep lines together, page break before and RTL.
+  - Paragraph formatting: alignment, line spacing (multiples, Exactly and At least), space before/after, left/right/first-line/hanging indents, shading, keep with next, keep lines together, page break before and RTL.
   - Named styles stored in the document: Normal, Title, Subtitle, Heading 1–9, Quote, Caption and No Spacing. They are generated as CSS, so changing a style restyles every paragraph that uses it.
   - Lists: bulleted (custom bullets), numbered (1, a, A, i, I and 1.1 outline formats, start/restart), checklists, and Tab/Shift-Tab level changes.
   - Tables: insert grid, rows/columns, merge/split, header row, cell shading, column resize.
@@ -99,7 +99,6 @@ Two optimizations got there. ProseMirror `posAtCoords` (O(characters)) was repla
 
 - **Font metrics and line heights.**
   - Line height approximates Word's "single" spacing with a per-font factor. Page breaks can differ from Word for the same document, even though our PDF always matches our editor.
-  - Exact and at-least line spacing from DOCX are approximated as multiples.
 - **Pagination.**
   - Table rows taller than one page overflow; they are not split.
   - Floating images are measured with their anchoring paragraph only.

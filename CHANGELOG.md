@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-12-16
+
+### Added
+- Open Home → Line spacing → Line Spacing Options… to set a line spacing multiple, an exact point value, or a minimum point value. Exact and minimum spacing are preserved in DOCX and ODT and carried through to PDF export.
+
+### Fixed
+- Spacing fields let you finish typing a value before applying it. Repeated spacing changes keep the text selected, so Delete and Backspace remove the intended text.
+
 ## 0.3.1 — 2026-12-13
 
 ### Changed

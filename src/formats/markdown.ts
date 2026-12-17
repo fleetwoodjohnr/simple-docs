@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it'
 import type { JSONContent } from '@tiptap/core'
+import type { StyleMap } from '@/editor/model'
 import { htmlToDoc } from './html'
 import { Warnings, type ExportResult, type ImportResult } from './types'
 
@@ -336,6 +337,10 @@ function flattenInline(n: JSONContent): JSONContent[] {
 
 export function docToMarkdown(doc: JSONContent): { markdown: string; warnings: ReturnType<Warnings['list']> } {
   const s = new Serializer()
+  const styles = (doc.attrs?.styles ?? {}) as StyleMap
+  if (Object.values(styles).some((style) => style.para?.lineHeightRule)) {
+    s.w.add('loss', 'Paragraph alignment, spacing, indents and shading are not kept in Markdown')
+  }
   let markdown = s.blocks(doc.content).replace(/\n{3,}/g, '\n\n').trim() + '\n'
   // GFM footnotes (endnotes are numbered in the same sequence).
   for (let i = 0; i < s.notes.length; i++) {

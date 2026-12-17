@@ -7,9 +7,10 @@ import { useShallow } from 'zustand/react/shallow'
 import { useApp, set, type LeftPanel, type RightPanel } from '../state/store'
 import * as docs from '../state/documents'
 import { useActiveEditor, useBodyEditor, usePageInfo, useSnapshot, useStats, useThrottled } from './hooks'
-import { applyStyle, runCommand, updateBlocks, zoomTo } from './commands'
+import { applyStyle, runCommand, updateBlocks, updateParagraphSpacing, zoomTo } from './commands'
 import { IconBtn, NumberInput, Segmented, cx, inputCls } from '../ui'
 import { pageOf, paginationKey, PAGE_GAP } from '@/layout/plugin'
+import { LineSpacingModeSelect, ParagraphSpacingInput, lineSpacingForMode, lineSpacingMode } from './ParagraphSpacing'
 import { CommentsPanel } from './Comments'
 import { AccessibilityPanel } from './Accessibility'
 import { MARGIN_PRESETS, PAGE_SIZES, ptToPx, withOrientation, withSize, type PageSetup, type StyleMap } from '@/editor/model'
@@ -209,6 +210,7 @@ export function LeftSidebar() {
 
 function FormatPanel({ editor }: { editor: Editor }) {
   const s = useSnapshot(editor)
+  const spacingMode = lineSpacingMode(s.lineHeight, s.lineHeightRule)
   const styles = (editor.state.doc.attrs.styles ?? {}) as StyleMap
   return (
     <>
@@ -236,13 +238,19 @@ function FormatPanel({ editor }: { editor: Editor }) {
           ]}
         />
         <Row label="Line spacing">
-          <NumberInput label="Line spacing" step={0.05} min={0.5} max={5} value={s.lineHeight} onChange={(v) => updateBlocks(editor, { lineHeight: v })} unit="×" />
+          <LineSpacingModeSelect height={s.lineHeight} rule={s.lineHeightRule}
+            onChange={(mode) => updateParagraphSpacing(editor, lineSpacingForMode(mode, s.lineHeight, s.lineHeightRule), false)} />
         </Row>
+        {(spacingMode === 'multiple' || s.lineHeightRule) && (
+          <Row label="At">
+            <ParagraphSpacingInput editor={editor} name="lineHeight" label="Line spacing value" value={s.lineHeight} rule={s.lineHeightRule} />
+          </Row>
+        )}
         <Row label="Space before">
-          <NumberInput label="Space before" step={6} min={0} value={s.spaceBefore} onChange={(v) => updateBlocks(editor, { spaceBefore: v })} unit="pt" />
+          <ParagraphSpacingInput editor={editor} name="spaceBefore" label="Space before" value={s.spaceBefore} />
         </Row>
         <Row label="Space after">
-          <NumberInput label="Space after" step={6} min={0} value={s.spaceAfter} onChange={(v) => updateBlocks(editor, { spaceAfter: v })} unit="pt" />
+          <ParagraphSpacingInput editor={editor} name="spaceAfter" label="Space after" value={s.spaceAfter} />
         </Row>
       </Section>
       <Section title="Indentation">

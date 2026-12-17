@@ -17,6 +17,19 @@ import { escXml as x, extFromMime, imageSize, parseDataUrl } from './xml'
 // sequence, which Word enforces.
 
 const tw = (pt: number) => Math.round(pt * 20)
+
+function spacingXml(p: ParaProps): string {
+  const attrs: string[] = []
+  if (p.spaceBefore != null) attrs.push(`w:before="${tw(p.spaceBefore)}"`)
+  if (p.spaceAfter != null) attrs.push(`w:after="${tw(p.spaceAfter)}"`)
+  if (p.lineHeight != null) {
+    const rule = p.lineHeightRule ?? 'auto'
+    const line = Math.round(p.lineHeight * (rule === 'auto' ? 240 : 20))
+    attrs.push(`w:line="${line}" w:lineRule="${rule}"`)
+  }
+  return attrs.length ? `<w:spacing ${attrs.join(' ')}/>` : ''
+}
+
 const PX_TO_EMU = 9525
 
 const NSDECL =
@@ -318,11 +331,8 @@ class Writer {
     const shading = cssColorHex(a.shading as string | undefined)
     if (shading) p.push(`<w:shd w:val="clear" w:color="auto" w:fill="${shading}"/>`)
     if (a.dir === 'rtl') p.push('<w:bidi/>')
-    const sp: string[] = []
-    if (a.spaceBefore != null) sp.push(`w:before="${tw(Number(a.spaceBefore))}"`)
-    if (a.spaceAfter != null) sp.push(`w:after="${tw(Number(a.spaceAfter))}"`)
-    if (a.lineHeight != null) sp.push(`w:line="${Math.round(Number(a.lineHeight) * 240)}" w:lineRule="auto"`)
-    if (sp.length) p.push(`<w:spacing ${sp.join(' ')}/>`)
+    const spacing = spacingXml(a as ParaProps)
+    if (spacing) p.push(spacing)
     const ind: string[] = []
     if (opts.listIndent != null) ind.push(`w:left="${tw(opts.listIndent)}" w:hanging="${tw(18)}"`)
     else {
@@ -674,11 +684,8 @@ class Writer {
       if (pp.keepNext) p.push('<w:keepNext/>')
       if (pp.keepLines) p.push('<w:keepLines/>')
       if (pp.pageBreakBefore) p.push('<w:pageBreakBefore/>')
-      const sp: string[] = []
-      if (pp.spaceBefore != null) sp.push(`w:before="${tw(pp.spaceBefore)}"`)
-      if (pp.spaceAfter != null) sp.push(`w:after="${tw(pp.spaceAfter)}"`)
-      if (pp.lineHeight != null) sp.push(`w:line="${Math.round(pp.lineHeight * 240)}" w:lineRule="auto"`)
-      if (sp.length) p.push(`<w:spacing ${sp.join(' ')}/>`)
+      const spacing = spacingXml(pp)
+      if (spacing) p.push(spacing)
       const ind: string[] = []
       if (pp.indentLeft != null) ind.push(`w:left="${tw(pp.indentLeft)}"`)
       if (pp.indentRight != null) ind.push(`w:right="${tw(pp.indentRight)}"`)
@@ -698,7 +705,7 @@ class Writer {
       return ({ Caption: 'caption', NoSpacing: 'No Spacing', ListParagraph: 'List Paragraph', TOCHeading: 'TOC Heading', FootnoteText: 'footnote text', EndnoteText: 'endnote text' } as Record<string, string>)[id] ?? name
     }
     let out = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="w14">`
-    out += `<w:docDefaults><w:rPrDefault>${runXml({ fontFamily: normal.run.fontFamily ?? 'Calibri', fontSize: normal.run.fontSize ?? 11 }) || '<w:rPr/>'}</w:rPrDefault><w:pPrDefault>${paraXml({ spaceAfter: normal.para.spaceAfter ?? 8, lineHeight: normal.para.lineHeight ?? 1.15 }) || '<w:pPr/>'}</w:pPrDefault></w:docDefaults>`
+    out += `<w:docDefaults><w:rPrDefault>${runXml({ fontFamily: normal.run.fontFamily ?? 'Calibri', fontSize: normal.run.fontSize ?? 11 }) || '<w:rPr/>'}</w:rPrDefault><w:pPrDefault>${paraXml({ spaceAfter: normal.para.spaceAfter ?? 8, lineHeight: normal.para.lineHeight ?? 1.15, lineHeightRule: normal.para.lineHeightRule }) || '<w:pPr/>'}</w:pPrDefault></w:docDefaults>`
     const ids = Object.keys(this.styles)
     if (!ids.includes('ListParagraph')) this.styles.ListParagraph = { id: 'ListParagraph', name: 'List Paragraph', type: 'paragraph', basedOn: 'Normal', para: { contextual: true } as ParaProps }
     for (const kind of this.usedNotes) {

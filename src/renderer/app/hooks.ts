@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useEditorState } from '@tiptap/react'
 import type { Editor } from '@tiptap/core'
 import { useApp, editors, hfEditor } from '../state/store'
-import { blockAttr, currentFont, currentFontSize, currentStyleId } from './commands'
+import { blockAttr, currentFont, currentFontSize, currentStyleId, paragraphSpacing } from './commands'
+import type { LineHeightRule } from '@/editor/model'
 import { paginationKey } from '@/layout/plugin'
 
 export function useActiveEditor(): Editor | null {
@@ -39,6 +40,7 @@ export interface Snapshot {
   image: boolean
   align: string
   lineHeight: number | null
+  lineHeightRule: LineHeightRule | null
   spaceBefore: number | null
   spaceAfter: number | null
   indentLeft: number | null
@@ -76,6 +78,7 @@ const EMPTY: Snapshot = {
   image: false,
   align: 'left',
   lineHeight: null,
+  lineHeightRule: null,
   spaceBefore: null,
   spaceAfter: null,
   indentLeft: null,
@@ -113,9 +116,7 @@ export function snapshot(e: Editor): Snapshot {
     inTable: e.isActive('table'),
     image: e.isActive('image'),
     align: blockAttr<string>(e, 'align') ?? 'left',
-    lineHeight: blockAttr<number>(e, 'lineHeight'),
-    spaceBefore: blockAttr<number>(e, 'spaceBefore'),
-    spaceAfter: blockAttr<number>(e, 'spaceAfter'),
+    ...paragraphSpacing(e),
     indentLeft: blockAttr<number>(e, 'indentLeft'),
     indentRight: blockAttr<number>(e, 'indentRight'),
     indentFirst: blockAttr<number>(e, 'indentFirst'),

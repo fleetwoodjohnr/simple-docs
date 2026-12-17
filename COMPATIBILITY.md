@@ -21,7 +21,7 @@ On open, every adapter produces a warning list (the ⚠ badge in the title bar).
 | Headings 1–9, Title, Subtitle, Quote, Caption | ✅ | |
 | Alignment, spacing before/after, indents (left, right, first line, hanging), keep next, keep lines, page break before, shading, RTL | ✅ | |
 | Line spacing "auto" (multiple) | ✅ | |
-| Line spacing "exact" / "at least" | 🟡 | Approximated as a multiple |
+| Line spacing "exact" / "at least" | ✅ | Point values are editable and preserved in paragraphs, styles, and document defaults |
 | Paragraph borders, custom tab stops | ❌ | Warned |
 | Bulleted, numbered and multilevel lists, start values, continued numbering | ✅ | Nested lists are rebuilt from flat `numPr` |
 | Exotic number formats (e.g. ordinal text) | 🟡 | Shown as decimal |

@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
+import type { StyleMap } from '@/editor/model'
 import { formatNumber, effectiveListType } from '@/editor/numbering'
 import type { ExportResult, ImportResult } from './types'
 
@@ -95,7 +96,10 @@ export function docToText(doc: JSONContent): string {
 }
 
 export function exportText(doc: JSONContent): ExportResult {
-  const hasFormatting = JSON.stringify(doc.content ?? []).includes('"marks"')
+  const body = JSON.stringify(doc.content ?? [])
+  const styles = (doc.attrs?.styles ?? {}) as StyleMap
+  const hasFormatting = body.includes('"marks"') || /"lineHeightRule":"(?:exact|atLeast)"/.test(body) ||
+    Object.values(styles).some((style) => style.para?.lineHeightRule)
   return {
     data: new TextEncoder().encode(docToText(doc)),
     warnings: hasFormatting ? [{ level: 'loss', message: 'All formatting, images and tables are reduced to plain text' }] : []

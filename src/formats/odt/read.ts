@@ -1,6 +1,6 @@
 import { unzipSync, strFromU8 } from 'fflate'
 import type { JSONContent } from '@tiptap/core'
-import { makePageSetup, PAGE_SIZES, type DocMeta, type HeadersFooters, type PageNumberFormat, type PageSetup, type ParaProps, type RunProps, type StyleDef, type StyleMap } from '@/editor/model'
+import { makePageSetup, mergeParaProps, PAGE_SIZES, type DocMeta, type HeadersFooters, type PageNumberFormat, type PageSetup, type ParaProps, type RunProps, type StyleDef, type StyleMap } from '@/editor/model'
 import type { CommentMap } from '@/editor/comments'
 import { Warnings, type ImportResult } from '../types'
 import { attr, elements, mimeFromExt, parseXml, serialize, textOf, toBase64, type El } from '../docx/xml'
@@ -109,8 +109,16 @@ class OdtReader {
       const align = a(pp, ODF.fo, 'text-align')
       if (align) para.align = align === 'center' ? 'center' : align === 'end' || align === 'right' ? 'right' : align === 'justify' ? 'justify' : 'left'
       const lh = a(pp, ODF.fo, 'line-height')
-      if (lh?.endsWith('%')) para.lineHeight = Math.round(parseFloat(lh)) / 100
-      else if (lh && lenPt(lh)) para.lineHeight = Math.round((lenPt(lh)! / 13.2) * 100) / 100
+      const minimum = lenPt(a(pp, ODF.style, 'line-height-at-least'))
+      const exact = lenPt(lh)
+      if (minimum != null && minimum > 0) {
+        para.lineHeight = minimum
+        para.lineHeightRule = 'atLeast'
+      } else if (lh?.endsWith('%')) para.lineHeight = parseFloat(lh) / 100
+      else if (exact != null && exact > 0) {
+        para.lineHeight = exact
+        para.lineHeightRule = 'exact'
+      } else if (lh === 'normal') para.lineHeight = 1
       const mt = lenPt(a(pp, ODF.fo, 'margin-top'))
       const mb = lenPt(a(pp, ODF.fo, 'margin-bottom'))
       const ml = lenPt(a(pp, ODF.fo, 'margin-left'))
@@ -396,9 +404,13 @@ class OdtReader {
     const named = this.namedOf(styleName, this.autoNames)
     const id = this.idFor(named) ?? 'Normal'
     // Direct formatting = properties of the automatic styles above the named one.
-    const direct: OdfStyle['para'] = {}
+    let direct: OdfStyle['para'] = {}
     const directRun: OdfStyle['run'] = {}
-    for (const s of chain) if (this.autoNames.has(s.name)) Object.assign(direct, s.para), Object.assign(directRun, s.run)
+    for (const s of chain) {
+      if (!this.autoNames.has(s.name)) continue
+      direct = mergeParaProps(direct, s.para)
+      Object.assign(directRun, s.run)
+    }
     const content: JSONContent[] = []
     this.inlines(p, this.marksFrom(directRun), content)
     const outlineAttr = a(p, ODF.text, 'outline-level')
@@ -408,7 +420,7 @@ class OdtReader {
       if (h) level = Number(h[1])
     }
     const attrs: Record<string, unknown> = {}
-    for (const k of ['align', 'lineHeight', 'spaceBefore', 'spaceAfter', 'indentLeft', 'indentRight', 'indentFirst', 'keepNext', 'keepLines'] as const) if (direct[k] != null) attrs[k] = direct[k]
+    for (const k of ['align', 'lineHeight', 'lineHeightRule', 'spaceBefore', 'spaceAfter', 'indentLeft', 'indentRight', 'indentFirst', 'keepNext', 'keepLines'] as const) if (direct[k] != null) attrs[k] = direct[k]
     if (direct.shading) attrs.shading = direct.shading
     if (direct.rtl) attrs.dir = 'rtl'
     // A page break in direct formatting (LibreOffice's "Insert page break") becomes a page-break node.
@@ -626,7 +638,7 @@ export function importOdt(data: Uint8Array): ImportResult {
     const { highlight: _h, vert: _v, dstrike: _d, ...run } = def.run
     const { breakBefore: _b, rtl: _r, shading: _s, ...para } = def.para
     const normal = r.docStyles.Normal
-    r.docStyles.Normal = { id: 'Normal', name: 'Normal', type: 'paragraph', builtin: true, run: { ...run, ...normal?.run }, para: { ...para, ...normal?.para } }
+    r.docStyles.Normal = { id: 'Normal', name: 'Normal', type: 'paragraph', builtin: true, run: { ...run, ...normal?.run }, para: mergeParaProps(para, normal?.para) }
   }
 
   // Page layout + headers/footers from the first master page.

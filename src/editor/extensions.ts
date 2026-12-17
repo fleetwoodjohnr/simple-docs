@@ -20,6 +20,8 @@ import { Protection } from './protection'
 import { Bibliography, Citation } from './citations'
 import { Equation } from './math/equation'
 import { MergeField, MergePreview } from './mailmerge'
+import { lineHeightDeclarations } from './styles-css'
+import type { LineHeightRule } from './model'
 
 // ---------- helpers ----------
 
@@ -99,10 +101,21 @@ export const ParagraphFormat = Extension.create({
           lineHeight: {
             default: null,
             parseHTML: (el) => {
-              const v = el.style.getPropertyValue('--lh') || el.getAttribute('data-line-height')
+              const v = el.getAttribute('data-line-height') || el.style.getPropertyValue('--lh')
               return v ? parseFloat(v) || null : null
             },
-            renderHTML: (a) => (a.lineHeight ? { style: `--lh:${a.lineHeight}` } : {})
+            renderHTML: (a) => {
+              const style = lineHeightDeclarations(a.lineHeight as number, a.lineHeightRule as LineHeightRule | undefined)
+              return style.length ? { 'data-line-height': a.lineHeight, style: style.join(';') } : {}
+            }
+          },
+          lineHeightRule: {
+            default: null,
+            parseHTML: (el) => {
+              const rule = el.getAttribute('data-line-height-rule')
+              return rule === 'exact' || rule === 'atLeast' ? rule : null
+            },
+            renderHTML: (a) => a.lineHeight && a.lineHeightRule ? { 'data-line-height-rule': a.lineHeightRule } : {}
           },
           spaceBefore: styleAttr('padding-top', 'pt', 'spaceBefore'),
           spaceAfter: styleAttr('margin-bottom', 'pt', 'spaceAfter'),

@@ -29,6 +29,10 @@ export function updateStyleFromSelection(editor: Editor): string | null {
   const cur = styles[id] ?? { id, name: id, type: 'paragraph' as const, basedOn: 'Normal' }
   const p: ParaProps = { ...cur.para }
   for (const k of PARA_KEYS) if (para.attrs[k] != null && para.attrs[k] !== false) (p as Record<string, unknown>)[k] = para.attrs[k]
+  if (para.attrs.lineHeight != null) {
+    delete p.lineHeightRule
+    if (para.attrs.lineHeightRule) p.lineHeightRule = para.attrs.lineHeightRule
+  }
   const r: RunProps = { ...cur.run }
   const marks = (para.firstChild?.marks ?? $from.marks()).concat()
   const ts = marks.find((m) => m.type.name === 'textStyle')?.attrs ?? {}
@@ -43,6 +47,7 @@ export function updateStyleFromSelection(editor: Editor): string | null {
   const pos = $from.before()
   const cleared: Record<string, unknown> = { ...para.attrs }
   for (const k of PARA_KEYS) cleared[k] = k === 'keepNext' || k === 'keepLines' ? false : null
+  cleared.lineHeightRule = null
   tr.setNodeMarkup(pos, undefined, cleared)
   tr.removeMark(pos + 1, pos + para.nodeSize - 1, editor.schema.marks.textStyle)
   for (const name of ['bold', 'italic', 'underline']) if (r[name as 'bold']) tr.removeMark(pos + 1, pos + para.nodeSize - 1, editor.schema.marks[name])

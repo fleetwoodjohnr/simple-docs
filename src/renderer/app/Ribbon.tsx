@@ -8,7 +8,8 @@ import { AArrowDown, AArrowUp, Sparkles, Shapes, BarChart3, Users, Braces, Chevr
 } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { bodyEditor, useApp, set, updateSettings, type RibbonTab } from '../state/store'
-import { insertCoverPage, applyStyle, changeCase, FONT_SIZES, insertPageNumber, runCommand, shortcutFor, SYMBOLS, updateBlocks, zoomTo } from './commands'
+import { insertCoverPage, applyStyle, changeCase, FONT_SIZES, insertPageNumber, runCommand, shortcutFor, SYMBOLS, updateBlocks, updateParagraphSpacing, zoomTo } from './commands'
+import { ParagraphSpacingInput } from './ParagraphSpacing'
 import { useActiveEditor, useBodyEditor, useSnapshot, type Snapshot } from './hooks'
 import { useEditorState } from '@tiptap/react'
 import { ColorGrid, IconBtn, Menu, MenuCheck, MenuContent, MenuItem, MenuLabel, MenuSep, MenuTrigger, NumberInput, Pop, PopClose, PopContent, PopTrigger, SubMenu, Tip, cx } from '../ui'
@@ -372,13 +373,15 @@ function HomeTab({ editor, s }: { editor: Editor; s: Snapshot }) {
           <MenuContent>
             <MenuLabel>Line spacing</MenuLabel>
             {LINE_SPACINGS.map((v) => (
-              <MenuCheck key={v} checked={s.lineHeight === v} onSelect={() => updateBlocks(editor, { lineHeight: v })}>
+              <MenuCheck key={v} checked={!s.lineHeightRule && s.lineHeight === v} onSelect={() => updateParagraphSpacing(editor, { lineHeight: v })}>
                 {v.toFixed(v === 1.15 ? 2 : 1)}
               </MenuCheck>
             ))}
             <MenuSep />
-            <MenuItem onSelect={() => updateBlocks(editor, { spaceBefore: s.spaceBefore ? null : 12 })}>{s.spaceBefore ? 'Remove space before paragraph' : 'Add space before paragraph'}</MenuItem>
-            <MenuItem onSelect={() => updateBlocks(editor, { spaceAfter: s.spaceAfter === 0 ? null : 0 })}>{s.spaceAfter === 0 ? 'Add space after paragraph' : 'Remove space after paragraph'}</MenuItem>
+            <MenuItem onSelect={() => updateParagraphSpacing(editor, { spaceBefore: s.spaceBefore ? 0 : 12 })}>{s.spaceBefore ? 'Remove space before paragraph' : 'Add space before paragraph'}</MenuItem>
+            <MenuItem onSelect={() => updateParagraphSpacing(editor, { spaceAfter: s.spaceAfter === 0 ? 8 : 0 })}>{s.spaceAfter === 0 ? 'Add space after paragraph' : 'Remove space after paragraph'}</MenuItem>
+            <MenuSep />
+            <MenuItem onSelect={() => set({ rightPanel: 'format' })}>Line Spacing Options…</MenuItem>
           </MenuContent>
         </Menu>
         <ColorBtn
@@ -738,12 +741,12 @@ function LayoutTab({ editor, s }: { editor: Editor; s: Snapshot }) {
         <span className="ml-1 text-[11.5px] text-text-3">Spacing</span>
         <Tip label="Space before">
           <div>
-            <NumberInput label="Space before" placeholder="Before" unit="pt" step={6} min={0} value={s.spaceBefore} onChange={(v) => updateBlocks(editor, { spaceBefore: v })} width={64} />
+            <ParagraphSpacingInput editor={editor} name="spaceBefore" label="Space before" value={s.spaceBefore} width={64} />
           </div>
         </Tip>
         <Tip label="Space after">
           <div>
-            <NumberInput label="Space after" placeholder="After" unit="pt" step={6} min={0} value={s.spaceAfter} onChange={(v) => updateBlocks(editor, { spaceAfter: v })} width={64} />
+            <ParagraphSpacingInput editor={editor} name="spaceAfter" label="Space after" value={s.spaceAfter} width={64} />
           </div>
         </Tip>
       </Group>

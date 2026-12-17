@@ -1,6 +1,6 @@
 import { unzipSync, strFromU8 } from 'fflate'
 import type { JSONContent } from '@tiptap/core'
-import { makePageSetup, PAGE_SIZES, type DocMeta, type HeadersFooters, type PageNumberFormat, type PageSetup, type ParaProps, type RunProps, type StyleDef, type StyleMap } from '@/editor/model'
+import { makePageSetup, mergeParaProps, PAGE_SIZES, type DocMeta, type HeadersFooters, type PageNumberFormat, type PageSetup, type ParaProps, type RunProps, type StyleDef, type StyleMap } from '@/editor/model'
 import { Warnings, type ImportResult } from '../types'
 import type { CommentMap } from '@/editor/comments'
 import { parseSources } from './sources'
@@ -398,13 +398,11 @@ class Reader {
           const rule = attr(e, NS.w, 'lineRule') ?? 'auto'
           if (before != null && attr(e, NS.w, 'beforeAutospacing') !== '1') p.spaceBefore = twipToPt(before)!
           if (after != null && attr(e, NS.w, 'afterAutospacing') !== '1') p.spaceAfter = twipToPt(after)!
-          if (line != null) {
-            if (rule === 'auto') p.lineHeight = Math.round((line / 240) * 100) / 100
-            else {
-              // exact / atLeast: approximate as a multiple of an 11pt line
-              p.lineHeight = Math.max(0.6, Math.round((line / 20 / (11 * 1.2)) * 100) / 100)
-              this.w.add('info', 'Exact line spacing is approximated as a multiple')
-            }
+          if (line != null && line > 0) {
+            if (rule === 'exact' || rule === 'atLeast') {
+              p.lineHeight = twipToPt(line)!
+              p.lineHeightRule = rule
+            } else p.lineHeight = Math.round((line / 240) * 100) / 100
           }
           break
         }
@@ -509,7 +507,7 @@ class Reader {
         basedOn: basedOn ? this.normId(basedOn) : isNormal ? undefined : 'Normal',
         next: next ? this.normId(next) : undefined,
         run: clean(isNormal ? { ...defRun, ...rp } : rp),
-        para: clean({ ...(isNormal ? defPara : {}), ...stripPara(pp) }),
+        para: clean(mergeParaProps(isNormal ? stripPara(defPara) : {}, stripPara(pp))),
         outline: this.headingLevel.get(wid),
         builtin: /^(Normal|Title|Subtitle|Heading[1-9]|Quote|Caption|NoSpacing)$/.test(id)
       }
@@ -900,7 +898,7 @@ class Reader {
     const level = wStyle ? this.headingLevel.get(wStyle) : pp.outline
     const styleId = wStyle ? this.normId(wStyle) : null
     const attrs: Record<string, unknown> = {}
-    for (const k of ['align', 'lineHeight', 'spaceBefore', 'spaceAfter', 'indentLeft', 'indentRight', 'indentFirst', 'keepNext', 'keepLines', 'pageBreakBefore'] as const) {
+    for (const k of ['align', 'lineHeight', 'lineHeightRule', 'spaceBefore', 'spaceAfter', 'indentLeft', 'indentRight', 'indentFirst', 'keepNext', 'keepLines', 'pageBreakBefore'] as const) {
       if (pp[k] != null && pp[k] !== false) attrs[k] = pp[k]
     }
     if (onOff(child(pPr, NS.w, 'bidi'))) attrs.dir = 'rtl'
