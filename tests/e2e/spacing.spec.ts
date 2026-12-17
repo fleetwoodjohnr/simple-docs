@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
+import { init } from '@embedpdf/pdfium'
+import { PdfEngine } from '../../src/pdf/engine'
 import { doc, launch, LINE_END, quit, stubDialogs, tempDir, withEditor } from './helpers'
-import { hasPoppler } from '../tools'
 
 test('repeated spacing changes preserve the selection for Delete and Backspace', async () => {
   const { app, page } = await launch()
@@ -174,16 +174,18 @@ test('Exactly and At least set measurable line spacing in the editor and PDF', a
     expect(heights[1]).toBeCloseTo(24, 0)
     expect(heights[2]).toBeGreaterThan(24)
 
-    if (hasPoppler) {
-      const pdf = path.join(tempDir(), 'spacing.pdf')
-      await stubDialogs(app, { save: pdf })
-      await page.keyboard.press('ControlOrMeta+Shift+e')
-      await expect.poll(() => existsSync(pdf)).toBe(true)
-      const boxes = execFileSync('pdftotext', ['-bbox', pdf, '-'], { encoding: 'utf8' })
-      const y = (word: string) => Number(new RegExp(`yMin="([^"]+)"[^>]*>${word}</word>`).exec(boxes)?.[1])
-      expect(y('FixedLower') - y('FixedUpper')).toBeCloseTo(18, 0)
-      expect(y('MinimumLower') - y('MinimumUpper')).toBeCloseTo(18, 0)
-      expect(y('OversizeLower') - y('OversizeUpper')).toBeGreaterThan(18)
-    }
+    const pdf = path.join(tempDir(), 'spacing.pdf')
+    await stubDialogs(app, { save: pdf })
+    await page.keyboard.press('ControlOrMeta+Shift+e')
+    await expect.poll(() => existsSync(pdf) && statSync(pdf).size > 1000).toBe(true)
+    const wasm = readFileSync(path.join(__dirname, '../../node_modules/@embedpdf/pdfium/dist/pdfium.wasm'))
+    const engine = new PdfEngine(await init({ wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) } as never))
+    const exported = engine.open(readFileSync(pdf))
+    try {
+      const y = (word: string) => exported.search(word)[0]?.boxes[0][1] ?? NaN
+      expect(y('FixedUpper') - y('FixedLower')).toBeCloseTo(18, 0)
+      expect(y('MinimumUpper') - y('MinimumLower')).toBeCloseTo(18, 0)
+      expect(y('OversizeUpper') - y('OversizeLower')).toBeGreaterThan(18)
+    } finally { exported.close() }
   } finally { await quit(app) }
 })

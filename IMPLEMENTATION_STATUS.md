@@ -1,6 +1,6 @@
 # Implementation status
 
-_Last updated: 2026-12-16 · Milestones 1–5 complete, plus the follow-up work in [After 0.1.0](#after-010-released-as-020) · Windows/macOS: built and tested in CI · version 0.4.1._
+_Last updated: 2026-12-16 · Milestones 1–5 complete, plus the follow-up work in [After 0.1.0](#after-010-released-as-020) · Windows/macOS: built and tested in CI · version 0.4.2._
 
 "Done" means implemented **and** covered by a passing automated test or a manual check recorded below. A button existing in the UI does not count.
 
